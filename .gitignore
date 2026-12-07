@@ -1,0 +1,15 @@
+# Compiled output
+out/
+bin/
+*.class
+
+# Files written when the demonstration runs
+park-backup.csv
+park-backup-damaged.csv
+
+# IDE and OS noise
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
