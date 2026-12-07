@@ -1,0 +1,476 @@
+﻿
+==================================================================================
+PROG2004 Assessment 2 - Theme Park Attraction and Visitor Management System
+==================================================================================
+One day at the park is simulated below. The program is split into the eight parts
+of the brief; each part builds its own objects, so the parts can be read independently.
+
+==================================================================================
+PART 1 - MODELLING THE PARK'S PEOPLE
+==================================================================================
+Creating two staff members and four visitors, then printing each one.
+Every detail is printed, because each class overrides describe() and toString():
+  Staff[id=9001, name=Mia Wong, age=34, role=Ride Operator]
+  Staff[id=9002, name=Ari Khan, age=41, role=Safety Inspector]
+  Visitor[id=1001, name=Alice Nguyen, age=24, ticket=Season Pass]
+  Visitor[id=1002, name=Ben Okafor, age=8, ticket=Day Pass]
+  Visitor[id=1003, name=Cleo Martins, age=52, ticket=Day Pass]
+  Visitor[id=1004, name=Dev Patel, age=31, ticket=Day Pass]
+  Ben was built with the convenience constructor, so his ticket defaults to "Day Pass".
+
+The constructor is the gatekeeper: invalid objects are refused, never created.
+  rejected id   -> A person's id must contain digits only, but was "V1005".
+  rejected age  -> A person's age must be between 0 and 120, but was -3.
+  rejected name -> A person's name must be at least two characters long.
+
+Two different objects can still describe the same person, which matters from Part 4 on:
+  alice.equals(aliceAgain) = true, identical hashCodes = true -> the park recognises one person even with two objects.
+
+Visitors in the order they were created: Alice Nguyen (24), Ben Okafor (8), Cleo Martins (52), Dev Patel (31)
+The same visitors ordered by AGE, using Visitor.compareTo (Comparable<Visitor>):
+  Ben Okafor (visitor 1002, age 8, Day Pass)
+  Alice Nguyen (visitor 1001, age 24, Season Pass)
+  Dev Patel (visitor 1004, age 31, Day Pass)
+  Cleo Martins (visitor 1003, age 52, Day Pass)
+  -> the ordering is a property of the visitor class, usable anywhere a visitor is sorted.
+
+==================================================================================
+PART 2 - MODELLING THE PARK'S ATTRACTIONS
+==================================================================================
+Created one ride, one show and one toilet:
+  Ride "Thunder Coaster" (R-01, 4 per cycle, no operator, 0 waiting, 0 served, 0 cycle(s)) [inspection: OPEN]
+  Show "Starlight Parade" (S-01, 25 per cycle, no operator, 0 waiting, 0 served, 0 cycle(s))
+  Toilet[id=T-01, name=Main Plaza Toilet, status=OPEN, inspections completed=0]
+  Ride and Show share the Attraction core; Toilet is a facility and shares no ancestor with
+  either of them, yet a ride and a toilet can both be inspected.
+
+Assigning, removing and re-assigning an operator on the ride:
+[Operator] Mia Wong (staff 9001, Ride Operator) is now operating Thunder Coaster (R-01).
+[Operator] Mia Wong (staff 9001) is no longer operating Thunder Coaster (R-01).
+  removed operator: Mia Wong
+[Operator] Mia Wong (staff 9001, Ride Operator) is now operating Thunder Coaster (R-01).
+[Operator] Lena Ortiz (staff 9003, Show Operator) is now operating Starlight Parade (S-01).
+
+The inspector inspects the ride and the toilet through the same Inspectable contract:
+[Inspection] Ari Khan (staff 9002, Safety Inspector) starts inspecting Ride "Thunder Coaster" (R-01).
+[Inspection]   while the inspection is underway the item is CLOSED -> status: CLOSED FOR INSPECTION (it cannot be used until the inspection finishes).
+[Inspection]   outcome recorded for Ride "Thunder Coaster" (R-01): PASSED - restraints, brakes and track checked
+[Inspection] Ari Khan finished and reopened Ride "Thunder Coaster" (R-01) -> status: OPEN.
+  Ride status now: OPEN; last result: "PASSED - restraints, brakes and track checked"; inspections completed: 1.
+[Inspection] Ari Khan (staff 9002, Safety Inspector) starts inspecting Toilet "Main Plaza Toilet" (T-01).
+[Inspection]   while the inspection is underway the item is CLOSED -> status: CLOSED FOR INSPECTION (it cannot be used until the inspection finishes).
+[Inspection]   outcome recorded for Toilet "Main Plaza Toilet" (T-01): FAILED - blocked drain; plumber called, facility reopened
+[Inspection] Ari Khan finished and reopened Toilet "Main Plaza Toilet" (T-01) -> status: OPEN.
+  Toilet status now: OPEN; last result: "FAILED - blocked drain; plumber called, facility reopened".
+
+A show is deliberately NOT inspectable: Show does not implement Inspectable, so
+  inspector.performInspection(parade, "...") would not compile. The compiler enforces
+  the safety rule that only machinery and facilities are inspected, not performers.
+
+==================================================================================
+PART 3 - THE WAITING LINE
+==================================================================================
+Five visitors join the line one at a time, in arrival order:
+[Queue] Nina Alvarez (visitor 2001) joined the line for Thunder Coaster - position 1.
+[Queue] Omar Haddad (visitor 2002) joined the line for Thunder Coaster - position 2.
+[Queue] Priya Raman (visitor 2003) joined the line for Thunder Coaster - position 3.
+[Queue] Quinn Lee (visitor 2004) joined the line for Thunder Coaster - position 4.
+[Queue] Rosa Marino (visitor 2005) joined the line for Thunder Coaster - position 5.
+
+[Queue] Waiting line for Thunder Coaster (5 waiting, in arrival order):
+          1. Nina Alvarez (visitor 2001, age 29, Day Pass)
+          2. Omar Haddad (visitor 2002, age 12, Day Pass)
+          3. Priya Raman (visitor 2003, age 36, Day Pass)
+          4. Quinn Lee (visitor 2004, age 19, Day Pass)
+          5. Rosa Marino (visitor 2005, age 45, Day Pass)
+
+Removing the visitor who should be served next, twice:
+[Queue] Thunder Coaster removed Nina Alvarez (visitor 2001) from the FRONT of the line to be served next.
+[Queue] Thunder Coaster removed Omar Haddad (visitor 2002) from the FRONT of the line to be served next.
+
+[Queue] Waiting line for Thunder Coaster (3 waiting, in arrival order):
+          1. Priya Raman (visitor 2003, age 36, Day Pass)
+          2. Quinn Lee (visitor 2004, age 19, Day Pass)
+          3. Rosa Marino (visitor 2005, age 45, Day Pass)
+  -> still in arrival order: the first to join is the first to be served, with no cap on
+     how many may wait, which is exactly what a Queue models.
+
+Draining the rest of the line to show what happens on an empty line:
+[Queue] Thunder Coaster removed Priya Raman (visitor 2003) from the FRONT of the line to be served next.
+[Queue] Thunder Coaster removed Quinn Lee (visitor 2004) from the FRONT of the line to be served next.
+[Queue] Thunder Coaster removed Rosa Marino (visitor 2005) from the FRONT of the line to be served next.
+[Queue] Thunder Coaster cannot serve anyone: the waiting line is empty.
+
+[Queue] Waiting line for Thunder Coaster (0 waiting, in arrival order):
+          <empty>
+
+==================================================================================
+PART 4 - THE VISIT HISTORY
+==================================================================================
+Recording visitors in the order they were served (Alex is served twice, which is allowed):
+[History] Thunder Coaster recorded that it served Sam Taylor (visitor 3001). History now holds 1 record(s).
+[History] Thunder Coaster recorded that it served Alex Kim (visitor 3002). History now holds 2 record(s).
+[History] Thunder Coaster recorded that it served Sam Taylor (visitor 3003). History now holds 3 record(s).
+[History] Thunder Coaster recorded that it served Jordan Blake (visitor 3004). History now holds 4 record(s).
+[History] Thunder Coaster recorded that it served Alex Kim (visitor 3002). History now holds 5 record(s).
+
+[History] Visit history for Thunder Coaster (5 record(s), in service order):
+          1. Sam Taylor (visitor 3001, age 41, Day Pass)
+          2. Alex Kim (visitor 3002, age 27, Day Pass)
+          3. Sam Taylor (visitor 3003, age 19, Day Pass)
+          4. Jordan Blake (visitor 3004, age 33, Day Pass)
+          5. Alex Kim (visitor 3002, age 27, Day Pass)
+
+Searching the history with a brand new Visitor object for the same person:
+[History] Does Thunder Coaster already hold Alex Kim (visitor 3002) in its history? true.
+[History] Does Thunder Coaster already hold Nobody Here (visitor 3099) in its history? false.
+  Recorded visits (seats) in the history: 5.
+
+[History] Visit history for Thunder Coaster ordered by AGE, youngest first (5 record(s)):
+          1. Sam Taylor (visitor 3003, age 19, Day Pass)
+          2. Alex Kim (visitor 3002, age 27, Day Pass)
+          3. Alex Kim (visitor 3002, age 27, Day Pass)
+          4. Jordan Blake (visitor 3004, age 33, Day Pass)
+          5. Sam Taylor (visitor 3001, age 41, Day Pass)
+  -> needs no extra class: Collections.sort uses Visitor's own Comparable order.
+
+[History] Visit history for Thunder Coaster ordered by NAME then VISITOR ID (5 record(s)):
+          1. Alex Kim (visitor 3002, age 27, Day Pass)
+          2. Alex Kim (visitor 3002, age 27, Day Pass)
+          3. Jordan Blake (visitor 3004, age 33, Day Pass)
+          4. Sam Taylor (visitor 3001, age 41, Day Pass)
+          5. Sam Taylor (visitor 3003, age 19, Day Pass)
+  -> a wholly independent order, so it needs the VisitorNameComparator; the two
+     visitors called "Sam Taylor" are separated by their visitor id.
+
+==================================================================================
+PART 5 - OPERATING AN ATTRACTION
+==================================================================================
+[Operator] Mia Wong (staff 9001, Ride Operator) is now operating Thunder Coaster (R-01).
+[Operator] Hugo Silva (staff 9004, Ride Operator) is now operating Sky Wheel (R-02).
+[Operator] Lena Ortiz (staff 9003, Show Operator) is now operating Starlight Parade (S-01).
+Six visitors join the coaster's line:
+[Queue] Coaster Guest 1 (visitor 4001) joined the line for Thunder Coaster - position 1.
+[Queue] Coaster Guest 2 (visitor 4002) joined the line for Thunder Coaster - position 2.
+[Queue] Coaster Guest 3 (visitor 4003) joined the line for Thunder Coaster - position 3.
+[Queue] Coaster Guest 4 (visitor 4004) joined the line for Thunder Coaster - position 4.
+[Queue] Coaster Guest 5 (visitor 4005) joined the line for Thunder Coaster - position 5.
+[Queue] Coaster Guest 6 (visitor 4006) joined the line for Thunder Coaster - position 6.
+
+State BEFORE any cycle runs:
+  R-01 Ride "Thunder Coaster": operator=Mia Wong, waiting=6, served=0, cycles=0, inspection=OPEN
+  R-02 Ride "Sky Wheel": operator=Hugo Silva, waiting=0, served=0, cycles=0, inspection=OPEN
+  S-01 Show "Starlight Parade": operator=Lena Ortiz, waiting=0, served=0, cycles=0
+
+Cycle 1 on the coaster (batch limit 4):
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] Thunder Coaster ran cycle #1 and served 4 visitor(s) (batch limit 4):
+          - Coaster Guest 1 (visitor 4001, age 19, Day Pass)
+          - Coaster Guest 2 (visitor 4002, age 20, Day Pass)
+          - Coaster Guest 3 (visitor 4003, age 21, Day Pass)
+          - Coaster Guest 4 (visitor 4004, age 22, Day Pass)
+[Cycle] Thunder Coaster has now served 4 seat(s) in total over 1 cycle(s); 2 visitor(s) still waiting.
+Cycle 2 on the coaster (two visitors left):
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] Thunder Coaster ran cycle #2 and served 2 visitor(s) (batch limit 4):
+          - Coaster Guest 5 (visitor 4005, age 23, Day Pass)
+          - Coaster Guest 6 (visitor 4006, age 24, Day Pass)
+[Cycle] Thunder Coaster has now served 6 seat(s) in total over 2 cycle(s); 0 visitor(s) still waiting.
+Cycle 3 on the coaster - nobody left, so a ride must refuse:
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] REFUSED: Thunder Coaster (R-01) did not run because no one is waiting in its line.
+
+The show runs even though nobody is waiting: a performance goes ahead to an empty house.
+[Cycle] Starlight Parade (S-01) is asked to run a cycle.
+[Cycle] Starlight Parade ran cycle #1 to an empty house - 0 visitors served, but the show goes on.
+[Cycle] Starlight Parade has now served 0 seat(s) in total over 1 cycle(s); 0 visitor(s) still waiting.
+
+The wheel's operator is removed, so the wheel must refuse:
+[Operator] Hugo Silva (staff 9004) is no longer operating Sky Wheel (R-02).
+[Cycle] Sky Wheel (R-02) is asked to run a cycle.
+[Cycle] REFUSED: Sky Wheel (R-02) did not run because it has no operator.
+[Operator] Hugo Silva (staff 9004, Ride Operator) is now operating Sky Wheel (R-02).
+
+The coaster is closed for a safety inspection that is still underway, so it must refuse:
+[Queue] Coaster Guest 7 (visitor 4007) joined the line for Thunder Coaster - position 1.
+  inspection status during the check: CLOSED FOR INSPECTION
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] REFUSED: Thunder Coaster (R-01) did not run because it is currently CLOSED for an inspection.
+  inspection finished, status: OPEN - the ride may run again:
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] Thunder Coaster ran cycle #3 and served 1 visitor(s) (batch limit 4):
+          - Coaster Guest 7 (visitor 4007, age 25, Day Pass)
+[Cycle] Thunder Coaster has now served 7 seat(s) in total over 3 cycle(s); 0 visitor(s) still waiting.
+
+State AFTER all cycles:
+  R-01 Ride "Thunder Coaster": operator=Mia Wong, waiting=0, served=7, cycles=3, inspection=OPEN
+  R-02 Ride "Sky Wheel": operator=Hugo Silva, waiting=0, served=0, cycles=0, inspection=OPEN
+  S-01 Show "Starlight Parade": operator=Lena Ortiz, waiting=0, served=0, cycles=1
+  -> the batch size lives in the attraction, the cycle rule lives in the subclass, and the
+     waiting line and history are the same collections used in Parts 3 and 4.
+
+==================================================================================
+PART 6 - MANAGING THE PARK
+==================================================================================
+[Park] Registered Ride "Thunder Coaster" with id R-01 at Southern Cross Theme Park. Park now holds 1 attraction(s).
+[Park] Registered Ride "Sky Wheel" with id R-02 at Southern Cross Theme Park. Park now holds 2 attraction(s).
+[Park] Registered Show "Starlight Parade" with id S-01 at Southern Cross Theme Park. Park now holds 3 attraction(s).
+
+The identifier is the key, so a duplicate is refused:
+[Park] Southern Cross Theme Park already has an attraction with id R-01 (Thunder Coaster) - registration refused.
+
+Looking an attraction up directly by its identifier:
+[Park] Lookup for id "R-01" found: Ride "Thunder Coaster" (R-01, 4 per cycle, no operator, 0 waiting, 0 served, 0 cycle(s)) [inspection: OPEN]
+[Park] Lookup for id "X-99": no attraction with that id at Southern Cross Theme Park.
+[Operator] Mia Wong (staff 9001, Ride Operator) is now operating Thunder Coaster (R-01).
+[Operator] Hugo Silva (staff 9004, Ride Operator) is now operating Sky Wheel (R-02).
+[Operator] Lena Ortiz (staff 9003, Show Operator) is now operating Starlight Parade (S-01).
+
+Filling the lines and running each attraction:
+[Queue] Ada Brown (visitor 5001) joined the line for Thunder Coaster - position 1.
+[Queue] Bo Chen (visitor 5002) joined the line for Thunder Coaster - position 2.
+[Queue] Cara Diaz (visitor 5003) joined the line for Thunder Coaster - position 3.
+[Queue] Dan Evans (visitor 5004) joined the line for Thunder Coaster - position 4.
+[Queue] Eve Fischer (visitor 5005) joined the line for Thunder Coaster - position 5.
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] Thunder Coaster ran cycle #1 and served 4 visitor(s) (batch limit 4):
+          - Ada Brown (visitor 5001, age 22, Day Pass)
+          - Bo Chen (visitor 5002, age 35, Day Pass)
+          - Cara Diaz (visitor 5003, age 17, Day Pass)
+          - Dan Evans (visitor 5004, age 44, Day Pass)
+[Cycle] Thunder Coaster has now served 4 seat(s) in total over 1 cycle(s); 1 visitor(s) still waiting.
+[Cycle] Thunder Coaster (R-01) is asked to run a cycle.
+[Cycle] Thunder Coaster ran cycle #2 and served 1 visitor(s) (batch limit 4):
+          - Eve Fischer (visitor 5005, age 29, Day Pass)
+[Cycle] Thunder Coaster has now served 5 seat(s) in total over 2 cycle(s); 0 visitor(s) still waiting.
+[Queue] Ada Brown (visitor 5001) joined the line for Sky Wheel - position 1.
+[Queue] Bo Chen (visitor 5002) joined the line for Sky Wheel - position 2.
+[Cycle] Sky Wheel (R-02) is asked to run a cycle.
+[Cycle] Sky Wheel ran cycle #1 and served 2 visitor(s) (batch limit 2):
+          - Ada Brown (visitor 5001, age 22, Day Pass)
+          - Bo Chen (visitor 5002, age 35, Day Pass)
+[Cycle] Sky Wheel has now served 2 seat(s) in total over 1 cycle(s); 0 visitor(s) still waiting.
+[Queue] Bo Chen (visitor 5002) joined the line for Starlight Parade - position 1.
+[Queue] Finn Gray (visitor 5006) joined the line for Starlight Parade - position 2.
+[Queue] Gia Haddad (visitor 5007) joined the line for Starlight Parade - position 3.
+[Cycle] Starlight Parade (S-01) is asked to run a cycle.
+[Cycle] Starlight Parade ran cycle #1 and served 3 visitor(s) (batch limit 25):
+          - Bo Chen (visitor 5002, age 35, Day Pass)
+          - Finn Gray (visitor 5006, age 12, Day Pass)
+          - Gia Haddad (visitor 5007, age 51, Day Pass)
+[Cycle] Starlight Parade has now served 3 seat(s) in total over 1 cycle(s); 0 visitor(s) still waiting.
+
+[Park] Seats served per attraction at Southern Cross Theme Park:
+          R-01 Ride "Thunder Coaster": 5 seat(s) served, 2 cycle(s), 0 waiting.
+          R-02 Ride "Sky Wheel": 2 seat(s) served, 1 cycle(s), 0 waiting.
+          S-01 Show "Starlight Parade": 3 seat(s) served, 1 cycle(s), 0 waiting.
+          TOTAL seats served across the park: 10.
+
+[Park] Distinct visitors admitted at Southern Cross Theme Park: 7 (from 10 seat(s) served - a visitor who attended several attractions, or the same attraction several times, is counted once).
+          Distinct visitor ids: 5001(Ada Brown) 5002(Bo Chen) 5003(Cara Diaz) 5004(Dan Evans) 5005(Eve Fischer) 5006(Finn Gray) 5007(Gia Haddad)
+  -> Ada Brown rode two attractions and Bo Chen rode two; seats are 10 but only 7 different people were admitted.
+
+==================================================================================
+PART 7 - BACKING UP AND RESTORING THE PARK
+==================================================================================
+[Park] Registered Ride "Ghost Train" with id R-10 at Portfolio Park. Park now holds 1 attraction(s).
+[Park] Registered Show "Dolphin Show" with id S-10 at Portfolio Park. Park now holds 2 attraction(s).
+[Operator] Nora Fischer (staff 9101, Ride Operator) is now operating Ghost Train (R-10).
+[Operator] Owen Price (staff 9102, Show Operator) is now operating Dolphin Show (S-10).
+[Queue] Hana Ito (visitor 6001) joined the line for Ghost Train - position 1.
+[Queue] Isaac Jones (visitor 6002) joined the line for Ghost Train - position 2.
+[Queue] Jade Khan (visitor 6003) joined the line for Ghost Train - position 3.
+[Queue] Kofi Lang (visitor 6004) joined the line for Ghost Train - position 4.
+[Cycle] Ghost Train (R-10) is asked to run a cycle.
+[Cycle] Ghost Train ran cycle #1 and served 3 visitor(s) (batch limit 3):
+          - Hana Ito (visitor 6001, age 26, Day Pass)
+          - Isaac Jones (visitor 6002, age 38, Day Pass)
+          - Jade Khan (visitor 6003, age 15, Day Pass)
+[Cycle] Ghost Train has now served 3 seat(s) in total over 1 cycle(s); 1 visitor(s) still waiting.
+[Cycle] Ghost Train (R-10) is asked to run a cycle.
+[Cycle] Ghost Train ran cycle #2 and served 1 visitor(s) (batch limit 3):
+          - Kofi Lang (visitor 6004, age 47, Day Pass)
+[Cycle] Ghost Train has now served 4 seat(s) in total over 2 cycle(s); 0 visitor(s) still waiting.
+[Queue] Lena Moreau (visitor 6005) joined the line for Ghost Train - position 1.
+[Queue] Milo Novak (visitor 6006) joined the line for Ghost Train - position 2.
+[Queue] Nia Okoro (visitor 6007) joined the line for Dolphin Show - position 1.
+[Queue] Otto Park (visitor 6008) joined the line for Dolphin Show - position 2.
+[Cycle] Dolphin Show (S-10) is asked to run a cycle.
+[Cycle] Dolphin Show ran cycle #1 and served 2 visitor(s) (batch limit 20):
+          - Nia Okoro (visitor 6007, age 9, Day Pass)
+          - Otto Park (visitor 6008, age 58, Day Pass)
+[Cycle] Dolphin Show has now served 2 seat(s) in total over 1 cycle(s); 0 visitor(s) still waiting.
+
+The park that will be saved:
+  ThemePark["Portfolio Park", 2 attraction(s), 2 staff member(s)]
+    staff: Staff[id=9101, name=Nora Fischer, age=37, role=Ride Operator]
+    staff: Staff[id=9102, name=Owen Price, age=45, role=Show Operator]
+    Ride "Ghost Train" (R-10), operator=Nora Fischer, waiting=2 [6005, 6006], served=4 [6001, 6002, 6003, 6004]
+    Show "Dolphin Show" (S-10), operator=Owen Price, waiting=0 [], served=2 [6007, 6008]
+
+[Storage] Saving Portfolio Park to "park-backup.csv"...
+[Storage] SAVE SUCCEEDED: 15 record(s) written to "park-backup.csv" (2 attraction(s), 2 staff member(s)).
+
+[Storage] Restoring a park from "park-backup.csv"...
+[Storage] File opened and closed safely; 23 line(s) read.
+[Park] Registered Ride "Ghost Train" with id R-10 at Portfolio Park. Park now holds 1 attraction(s).
+[Park] Registered Show "Dolphin Show" with id S-10 at Portfolio Park. Park now holds 2 attraction(s).
+[Operator] Nora Fischer (staff 9101, Ride Operator) is now operating Ghost Train (R-10).
+[Operator] Owen Price (staff 9102, Show Operator) is now operating Dolphin Show (S-10).
+[Storage] RESTORE FINISHED: Portfolio Park restored with 2 attraction(s), 2 staff member(s), 2 waiting record(s), 6 history record(s), no damaged lines.
+Comparing the original park with the restored park:
+  park name: "Portfolio Park" -> "Portfolio Park"
+  attractions: 2 -> 2, staff: 2 -> 2
+  R-10 "Ghost Train" -> MATCH
+      operator: Nora Fischer -> Nora Fischer, batch size: 3 -> 3, cycles: 2 -> 2
+      waiting: 2 -> 2  [6005, 6006] -> [6005, 6006]
+      served: 4 -> 4  [6001, 6002, 6003, 6004] -> [6001, 6002, 6003, 6004]
+  S-10 "Dolphin Show" -> MATCH
+      operator: Owen Price -> Owen Price, batch size: 20 -> 20, cycles: 1 -> 1
+      waiting: 0 -> 0  [] -> []
+      served: 2 -> 2  [6007, 6008] -> [6007, 6008]
+  RESULT: the restored park matches the original in attractions, operators, queues and histories.
+
+=== Failure case 1: the backup file does not exist ===
+[Storage] Restoring a park from "no-such-backup-file.csv"...
+[Storage] RESTORE FAILED: there is no file called "no-such-backup-file.csv". Nothing was changed.
+  load() returned: null, so the caller keeps the park it already had and the program carries on.
+  the program is still running: saved earlier = true
+
+=== Failure case 2: the backup file exists but holds damaged lines ===
+Writing a deliberately damaged backup to "park-backup-damaged.csv":
+  the file now holds a good park plus a truncated record, a non-numeric age, an
+  unknown attraction kind and an unknown record type.
+[Storage] Restoring a park from "park-backup-damaged.csv"...
+[Storage] File opened and closed safely; 11 line(s) read.
+[Storage] WARNING line 7: expected 6 fields but found 4 - line skipped, the rest of the park is still restored.
+[Storage] WARNING line 9: unknown attraction kind "Train" - line skipped, the rest of the park is still restored.
+[Storage] WARNING line 10: unknown record type "MYSTERY" - line skipped, the rest of the park is still restored.
+[Park] Registered Ride "Haunted Hall" with id R-90 at Damaged Park. Park now holds 1 attraction(s).
+[Operator] Nora Fischer (staff 9201, Ride Operator) is now operating Haunted Hall (R-90).
+[Storage] WARNING visitor record skipped: the age field is not a whole number: "not-a-number".
+[Storage] RESTORE FINISHED: Damaged Park restored with 1 attraction(s), 1 staff member(s), 2 waiting record(s), 1 history record(s), 4 damaged record(s) skipped.
+  the good records survived the damaged ones:
+  ThemePark["Damaged Park", 1 attraction(s), 1 staff member(s)]
+    staff: Staff[id=9201, name=Nora Fischer, age=37, role=Ride Operator]
+    Ride "Haunted Hall" (R-90), operator=Nora Fischer, waiting=1 [7001], served=1 [7004]
+
+==================================================================================
+PART 8 - RUNNING THE PARK CONCURRENTLY
+==================================================================================
+[Park] Registered Ride "Comet" with id R-20 at Concurrent Park. Park now holds 1 attraction(s).
+[Park] Registered Ride "Bumper Cars" with id R-21 at Concurrent Park. Park now holds 2 attraction(s).
+[Park] Registered Show "Fireworks" with id S-20 at Concurrent Park. Park now holds 3 attraction(s).
+[Operator] Ivy Chen (staff 9301, Ride Operator) is now operating Comet (R-20).
+[Operator] Marco Rossi (staff 9302, Ride Operator) is now operating Bumper Cars (R-21).
+[Operator] Sana Iqbal (staff 9303, Show Operator) is now operating Fireworks (S-20).
+
+Filling three lines so that every planned cycle has somebody to serve:
+[Queue] Comet Guest 1 (visitor 8001) joined the line for Comet - position 1.
+[Queue] Comet Guest 2 (visitor 8002) joined the line for Comet - position 2.
+[Queue] Comet Guest 3 (visitor 8003) joined the line for Comet - position 3.
+[Queue] Comet Guest 4 (visitor 8004) joined the line for Comet - position 4.
+[Queue] Comet Guest 5 (visitor 8005) joined the line for Comet - position 5.
+[Queue] Comet Guest 6 (visitor 8006) joined the line for Comet - position 6.
+[Queue] Comet Guest 7 (visitor 8007) joined the line for Comet - position 7.
+[Queue] Comet Guest 8 (visitor 8008) joined the line for Comet - position 8.
+[Queue] Comet Guest 9 (visitor 8009) joined the line for Comet - position 9.
+[Queue] Comet Guest 10 (visitor 8010) joined the line for Comet - position 10.
+[Queue] Comet Guest 11 (visitor 8011) joined the line for Comet - position 11.
+[Queue] Comet Guest 12 (visitor 8012) joined the line for Comet - position 12.
+[Queue] Cars Guest 1 (visitor 8101) joined the line for Bumper Cars - position 1.
+[Queue] Cars Guest 2 (visitor 8102) joined the line for Bumper Cars - position 2.
+[Queue] Cars Guest 3 (visitor 8103) joined the line for Bumper Cars - position 3.
+[Queue] Cars Guest 4 (visitor 8104) joined the line for Bumper Cars - position 4.
+[Queue] Cars Guest 5 (visitor 8105) joined the line for Bumper Cars - position 5.
+[Queue] Cars Guest 6 (visitor 8106) joined the line for Bumper Cars - position 6.
+[Queue] Cars Guest 7 (visitor 8107) joined the line for Bumper Cars - position 7.
+[Queue] Cars Guest 8 (visitor 8108) joined the line for Bumper Cars - position 8.
+[Queue] Cars Guest 9 (visitor 8109) joined the line for Bumper Cars - position 9.
+[Queue] Fireworks Guest 1 (visitor 8201) joined the line for Fireworks - position 1.
+[Queue] Fireworks Guest 2 (visitor 8202) joined the line for Fireworks - position 2.
+[Queue] Fireworks Guest 3 (visitor 8203) joined the line for Fireworks - position 3.
+[Queue] Fireworks Guest 4 (visitor 8204) joined the line for Fireworks - position 4.
+[Queue] Fireworks Guest 5 (visitor 8205) joined the line for Fireworks - position 5.
+[Queue] Fireworks Guest 6 (visitor 8206) joined the line for Fireworks - position 6.
+[Queue] Fireworks Guest 7 (visitor 8207) joined the line for Fireworks - position 7.
+[Queue] Fireworks Guest 8 (visitor 8208) joined the line for Fireworks - position 8.
+[Queue] Fireworks Guest 9 (visitor 8209) joined the line for Fireworks - position 9.
+[Queue] Fireworks Guest 10 (visitor 8210) joined the line for Fireworks - position 10.
+
+Handing 3 attractions to a pool of 3 worker threads. Each thread
+runs its own attraction's cycles while the others do the same; the pool's shutdown()
+and awaitTermination() then wait for every worker to finish together.
+One cycle's report is printed under a shared console lock, so the logs below stay
+readable while the threads still run at the same time.
+Seats served before the concurrent run: 0
+[Thread pool-1-thread-1] STARTED running Comet (R-20) for 3 cycle(s).
+[Cycle] Comet (R-20) is asked to run a cycle.
+[Cycle] Comet ran cycle #1 and served 3 visitor(s) (batch limit 3):
+          - Comet Guest 1 (visitor 8001, age 21, Day Pass)
+          - Comet Guest 2 (visitor 8002, age 22, Day Pass)
+          - Comet Guest 3 (visitor 8003, age 23, Day Pass)
+[Cycle] Comet has now served 3 seat(s) in total over 1 cycle(s); 9 visitor(s) still waiting.
+[Thread pool-1-thread-3] STARTED running Fireworks (S-20) for 2 cycle(s).
+[Cycle] Fireworks (S-20) is asked to run a cycle.
+[Cycle] Fireworks ran cycle #1 and served 10 visitor(s) (batch limit 15):
+          - Fireworks Guest 1 (visitor 8201, age 21, Day Pass)
+          - Fireworks Guest 2 (visitor 8202, age 22, Day Pass)
+          - Fireworks Guest 3 (visitor 8203, age 23, Day Pass)
+          - Fireworks Guest 4 (visitor 8204, age 24, Day Pass)
+          - Fireworks Guest 5 (visitor 8205, age 25, Day Pass)
+          - Fireworks Guest 6 (visitor 8206, age 26, Day Pass)
+          - Fireworks Guest 7 (visitor 8207, age 27, Day Pass)
+          - Fireworks Guest 8 (visitor 8208, age 28, Day Pass)
+          - Fireworks Guest 9 (visitor 8209, age 29, Day Pass)
+          - Fireworks Guest 10 (visitor 8210, age 30, Day Pass)
+[Cycle] Fireworks has now served 10 seat(s) in total over 1 cycle(s); 0 visitor(s) still waiting.
+[Thread pool-1-thread-2] STARTED running Bumper Cars (R-21) for 3 cycle(s).
+[Cycle] Bumper Cars (R-21) is asked to run a cycle.
+[Cycle] Bumper Cars ran cycle #1 and served 2 visitor(s) (batch limit 2):
+          - Cars Guest 1 (visitor 8101, age 21, Day Pass)
+          - Cars Guest 2 (visitor 8102, age 22, Day Pass)
+[Cycle] Bumper Cars has now served 2 seat(s) in total over 1 cycle(s); 7 visitor(s) still waiting.
+[Cycle] Comet (R-20) is asked to run a cycle.
+[Cycle] Comet ran cycle #2 and served 3 visitor(s) (batch limit 3):
+          - Comet Guest 4 (visitor 8004, age 24, Day Pass)
+          - Comet Guest 5 (visitor 8005, age 25, Day Pass)
+          - Comet Guest 6 (visitor 8006, age 26, Day Pass)
+[Cycle] Comet has now served 6 seat(s) in total over 2 cycle(s); 6 visitor(s) still waiting.
+[Cycle] Fireworks (S-20) is asked to run a cycle.
+[Cycle] Fireworks ran cycle #2 to an empty house - 0 visitors served, but the show goes on.
+[Cycle] Fireworks has now served 10 seat(s) in total over 2 cycle(s); 0 visitor(s) still waiting.
+[Cycle] Bumper Cars (R-21) is asked to run a cycle.
+[Cycle] Bumper Cars ran cycle #2 and served 2 visitor(s) (batch limit 2):
+          - Cars Guest 3 (visitor 8103, age 23, Day Pass)
+          - Cars Guest 4 (visitor 8104, age 24, Day Pass)
+[Cycle] Bumper Cars has now served 4 seat(s) in total over 2 cycle(s); 5 visitor(s) still waiting.
+[Thread pool-1-thread-3] FINISHED Fireworks after 2 cycle(s); it has served 10 seat(s) in total.
+[Cycle] Comet (R-20) is asked to run a cycle.
+[Cycle] Comet ran cycle #3 and served 3 visitor(s) (batch limit 3):
+          - Comet Guest 7 (visitor 8007, age 27, Day Pass)
+          - Comet Guest 8 (visitor 8008, age 28, Day Pass)
+          - Comet Guest 9 (visitor 8009, age 29, Day Pass)
+[Cycle] Comet has now served 9 seat(s) in total over 3 cycle(s); 3 visitor(s) still waiting.
+[Thread pool-1-thread-1] FINISHED Comet after 3 cycle(s); it has served 9 seat(s) in total.
+[Cycle] Bumper Cars (R-21) is asked to run a cycle.
+[Cycle] Bumper Cars ran cycle #3 and served 2 visitor(s) (batch limit 2):
+          - Cars Guest 5 (visitor 8105, age 25, Day Pass)
+          - Cars Guest 6 (visitor 8106, age 26, Day Pass)
+[Cycle] Bumper Cars has now served 6 seat(s) in total over 3 cycle(s); 3 visitor(s) still waiting.
+[Thread pool-1-thread-2] FINISHED Bumper Cars after 3 cycle(s); it has served 6 seat(s) in total.
+[Part 8] every worker finished before the timeout: true (129 ms)
+
+Per attraction, after the concurrent run:
+  R-20 Ride "Comet": operator=Ivy Chen, waiting=3, served=9, cycles=3, inspection=OPEN
+  R-21 Ride "Bumper Cars": operator=Marco Rossi, waiting=3, served=6, cycles=3, inspection=OPEN
+  S-20 Show "Fireworks": operator=Sana Iqbal, waiting=0, served=10, cycles=2
+
+The shared, thread-safe tally reports 25 visitor(s) served over 8 cycle(s).
+Adding the three histories gives           25 visitor(s) served during the run.
+The two numbers agree: true - an AtomicInteger cannot lose an update, so no visitor is lost or counted twice.
+
+==================================================================================
+END OF DEMONSTRATION - all eight parts have been exercised
+==================================================================================
+
